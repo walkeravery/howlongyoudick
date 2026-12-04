@@ -1,9 +1,9 @@
 #!/bin/sh
-# curl -fsSL https://raw.githubusercontent.com/walkeravery/howlongyoumfbitch/main/install.sh | sh
+# curl -fsSL https://raw.githubusercontent.com/walkeravery/howlongyoudick/main/install.sh | sh
 set -e
 
-REPO="walkeravery/howlongyoumfbitch"
-NAME="howlongyoumfbitch"
+REPO="walkeravery/howlongyoudick"
+NAME="howlongyoudick"
 
 os=$(uname -s | tr '[:upper:]' '[:lower:]')
 arch=$(uname -m)
@@ -34,5 +34,4 @@ case ":$PATH:" in
   *":$dir:"*) ;;
   *) echo "add this to your shell profile: export PATH=\"$dir:\$PATH\"" ;;
 esac
-echo
-"$dir/$NAME"
+echo "run: $NAME"

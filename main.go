@@ -43,14 +43,33 @@ func message(d int) string {
 }
 
 func main() {
-	now := time.Now()
-	// HOWLONG_NOW=2026-12-09 previews another day
+	// HOWLONG_NOW=2026-12-09 previews another day and exits
 	if s := os.Getenv("HOWLONG_NOW"); s != "" {
 		if t, err := time.ParseInLocation("2006-01-02", s, time.Local); err == nil {
-			now = t.Add(12 * time.Hour)
+			fmt.Print(render(t.Add(12 * time.Hour)))
+			return
 		}
 	}
 
+	// piped somewhere? print once and exit
+	if fi, err := os.Stdout.Stat(); err == nil && fi.Mode()&os.ModeCharDevice == 0 {
+		fmt.Print(render(time.Now()))
+		return
+	}
+
+	// stay open and redraw whenever something changes (ctrl+c to quit).
+	// checking every few seconds also means it catches up right after the mac wakes.
+	last := ""
+	for {
+		if out := render(time.Now()); out != last {
+			fmt.Print("\033[H\033[2J" + out) // clear screen, then draw
+			last = out
+		}
+		time.Sleep(3 * time.Second)
+	}
+}
+
+func render(now time.Time) string {
 	start := time.Date(now.Year(), time.December, 1, 0, 0, 0, 0, time.Local)
 	end := time.Date(now.Year(), time.December, 14, 0, 0, 0, 0, time.Local)
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local)
@@ -67,17 +86,17 @@ func main() {
 		days = "1 day"
 	}
 
-	fmt.Println()
-	fmt.Println("  " + strings.Repeat(" ", pos) + days)
+	var b strings.Builder
+	b.WriteString("\n")
+	b.WriteString("  " + strings.Repeat(" ", pos) + days + "\n")
 	for _, line := range plane {
-		fmt.Println("  " + strings.Repeat(" ", pos) + line)
+		b.WriteString("  " + strings.Repeat(" ", pos) + line + "\n")
 	}
-	fmt.Println(indent + strings.Repeat("=", pos+1) + strings.Repeat(".", width-pos))
+	b.WriteString(indent + strings.Repeat("=", pos+1) + strings.Repeat("-", width-pos) + "\n")
 
 	pct := fmt.Sprintf("%d%%", int(math.Round(progress*100)))
 	gap := width + 1 - len("dec 1") - len("dec 14") - len(pct)
-	fmt.Println(indent + "dec 1" + strings.Repeat(" ", gap/2) + pct + strings.Repeat(" ", gap-gap/2) + "dec 14")
-	fmt.Println()
-	fmt.Println(indent + message(daysLeft))
-	fmt.Println()
+	b.WriteString(indent + "dec 1" + strings.Repeat(" ", gap/2) + pct + strings.Repeat(" ", gap-gap/2) + "dec 14\n")
+	b.WriteString("\n" + indent + message(daysLeft) + "\n\n")
+	return b.String()
 }

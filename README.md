@@ -1,6 +1,6 @@
 # howlongyoudick
 
-how long till dec 14.
+how long till dec 15.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/walkeravery/howlongyoudick/main/install.sh | sh

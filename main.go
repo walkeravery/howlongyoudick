@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-const width = 52 // track length, dec 1 -> dec 14
+const width = 56 // track length, dec 1 -> dec 15 (4 columns a day)
 
 var plane = []string{
 	` __`,
@@ -71,7 +71,7 @@ func main() {
 
 func render(now time.Time) string {
 	start := time.Date(now.Year(), time.December, 1, 0, 0, 0, 0, time.Local)
-	end := time.Date(now.Year(), time.December, 14, 0, 0, 0, 0, time.Local)
+	end := time.Date(now.Year(), time.December, 15, 0, 0, 0, 0, time.Local)
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local)
 
 	progress := float64(now.Sub(start)) / float64(end.Sub(start))
@@ -95,8 +95,8 @@ func render(now time.Time) string {
 	b.WriteString(indent + strings.Repeat("=", pos+1) + strings.Repeat("-", width-pos) + "\n")
 
 	pct := fmt.Sprintf("%d%%", int(math.Round(progress*100)))
-	gap := width + 1 - len("dec 1") - len("dec 14") - len(pct)
-	b.WriteString(indent + "dec 1" + strings.Repeat(" ", gap/2) + pct + strings.Repeat(" ", gap-gap/2) + "dec 14\n")
+	gap := width + 1 - len("dec 1") - len("dec 15") - len(pct)
+	b.WriteString(indent + "dec 1" + strings.Repeat(" ", gap/2) + pct + strings.Repeat(" ", gap-gap/2) + "dec 15\n")
 	b.WriteString("\n" + indent + message(daysLeft) + "\n\n")
 	return b.String()
 }

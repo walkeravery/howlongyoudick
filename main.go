@@ -6,19 +6,10 @@ import (
 	"os"
 	"strings"
 	"time"
-
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 )
 
-const (
-	dayW     = 4         // columns per day on the track
-	trackW   = 13 * dayW // dec 1 -> dec 14
-	frames   = 30        // fly-in animation frames
-	frameDur = 30 * time.Millisecond
-)
+const width = 52 // track length, dec 1 -> dec 14
 
-// nose of the plane is the last char of the fuselage row
 var plane = []string{
 	` __`,
 	` \ \_____`,
@@ -26,99 +17,7 @@ var plane = []string{
 	` /_/`,
 }
 
-const noseCol = 9
-
-var (
-	pink   = lipgloss.NewStyle().Foreground(lipgloss.Color("205"))
-	dim    = lipgloss.NewStyle().Foreground(lipgloss.Color("240"))
-	gold   = lipgloss.NewStyle().Foreground(lipgloss.Color("220")).Bold(true)
-	white  = lipgloss.NewStyle().Foreground(lipgloss.Color("255")).Bold(true)
-	big    = lipgloss.NewStyle().Foreground(lipgloss.Color("205")).Bold(true)
-	saying = lipgloss.NewStyle().Foreground(lipgloss.Color("252")).Italic(true)
-)
-
-type tick struct{}
-
-type model struct {
-	target   float64 // real progress, 0..1
-	cur      float64 // animated progress
-	frame    int
-	daysLeft int
-}
-
-func (m model) Init() tea.Cmd { return next() }
-
-func next() tea.Cmd {
-	return tea.Tick(frameDur, func(time.Time) tea.Msg { return tick{} })
-}
-
-func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	switch msg.(type) {
-	case tick:
-		m.frame++
-		t := float64(m.frame) / frames
-		m.cur = m.target * (1 - math.Pow(1-t, 3)) // ease out
-		if m.frame >= frames {
-			m.cur = m.target
-			return m, tea.Quit
-		}
-		return m, next()
-	case tea.KeyMsg, tea.InterruptMsg:
-		return m, tea.Quit
-	}
-	return m, nil
-}
-
-func (m model) View() string {
-	pos := int(math.Round(m.cur * trackW))
-	pad := strings.Repeat(" ", noseCol) // room for the plane at dec 1
-	var b strings.Builder
-	b.WriteString("\n")
-
-	// plane
-	for _, line := range plane {
-		b.WriteString("  " + strings.Repeat(" ", pos) + white.Render(line) + "\n")
-	}
-
-	// track
-	var track strings.Builder
-	for c := 0; c <= trackW; c++ {
-		gone := c <= pos
-		switch {
-		case c == trackW:
-			track.WriteString(gold.Render("★"))
-		case c%dayW == 0 && gone:
-			track.WriteString(pink.Render("●"))
-		case c%dayW == 0:
-			track.WriteString(dim.Render("○"))
-		case gone:
-			track.WriteString(pink.Render("═"))
-		default:
-			track.WriteString(dim.Render("┄"))
-		}
-	}
-	b.WriteString("  " + pad + track.String() + "\n")
-
-	// how close we are
-	pct := fmt.Sprintf("%d%%", int(math.Round(m.cur*100)))
-	left, right := "dec 1", "dec 14"
-	gap := trackW + 1 - len(left) - len(right) - len(pct)
-	l := gap / 2
-	b.WriteString("  " + pad + dim.Render(left) + strings.Repeat(" ", l) + pink.Render(pct) +
-		strings.Repeat(" ", gap-l) + dim.Render(right) + "\n\n")
-
-	// countdown
-	count, suffix := fmt.Sprintf("%d days", m.daysLeft), "  till we're back"
-	switch m.daysLeft {
-	case 0:
-		count, suffix = "we're back", ""
-	case 1:
-		count = "1 day"
-	}
-	b.WriteString("  " + pad + big.Render(count) + dim.Render(suffix) + "\n")
-	b.WriteString("  " + pad + saying.Render(message(m.daysLeft)) + "\n\n")
-	return b.String()
-}
+const nose = 9 // column of the '>' in the plane
 
 func message(d int) string {
 	switch {
@@ -145,7 +44,7 @@ func message(d int) string {
 
 func main() {
 	now := time.Now()
-	// HOWLONG_NOW=2026-12-09 lets you preview another day
+	// HOWLONG_NOW=2026-12-09 previews another day
 	if s := os.Getenv("HOWLONG_NOW"); s != "" {
 		if t, err := time.ParseInLocation("2006-01-02", s, time.Local); err == nil {
 			now = t.Add(12 * time.Hour)
@@ -160,18 +59,24 @@ func main() {
 	progress = math.Max(0, math.Min(1, progress))
 	daysLeft := max(0, int(math.Round(end.Sub(today).Hours()/24)))
 
-	m := model{target: progress, daysLeft: daysLeft}
+	pos := int(math.Round(progress * width))
+	indent := "  " + strings.Repeat(" ", nose)
 
-	// piped somewhere? skip the animation, just print it
-	if fi, err := os.Stdout.Stat(); err == nil && fi.Mode()&os.ModeCharDevice == 0 {
-		m.cur = m.target
-		fmt.Print(m.View())
-		return
+	days := fmt.Sprintf("%d days", daysLeft)
+	if daysLeft == 1 {
+		days = "1 day"
 	}
 
-	p := tea.NewProgram(m, tea.WithInput(nil))
-	if _, err := p.Run(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+	fmt.Println()
+	fmt.Println("  " + strings.Repeat(" ", pos) + days)
+	for _, line := range plane {
+		fmt.Println("  " + strings.Repeat(" ", pos) + line)
 	}
+	fmt.Println(indent + strings.Repeat("=", pos+1) + strings.Repeat(".", width-pos))
+
+	pct := fmt.Sprintf("%d%%", int(math.Round(progress*100)))
+	fmt.Println(indent + strings.Repeat(" ", (width+1-len(pct))/2) + pct)
+	fmt.Println()
+	fmt.Println(indent + message(daysLeft))
+	fmt.Println()
 }

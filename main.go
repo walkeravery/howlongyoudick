@@ -75,7 +75,8 @@ func main() {
 	fmt.Println(indent + strings.Repeat("=", pos+1) + strings.Repeat(".", width-pos))
 
 	pct := fmt.Sprintf("%d%%", int(math.Round(progress*100)))
-	fmt.Println(indent + strings.Repeat(" ", (width+1-len(pct))/2) + pct)
+	gap := width + 1 - len("dec 1") - len("dec 14") - len(pct)
+	fmt.Println(indent + "dec 1" + strings.Repeat(" ", gap/2) + pct + strings.Repeat(" ", gap-gap/2) + "dec 14")
 	fmt.Println()
 	fmt.Println(indent + message(daysLeft))
 	fmt.Println()

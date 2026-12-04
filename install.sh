@@ -19,7 +19,7 @@ esac
 
 url="https://github.com/$REPO/releases/latest/download/${NAME}_${os}_${arch}"
 
-dir="/usr/local/bin"
+dir="${HOWLONG_DIR:-/usr/local/bin}"
 if [ ! -w "$dir" ]; then
   dir="$HOME/.local/bin"
   mkdir -p "$dir"
@@ -30,8 +30,25 @@ curl -fsSL "$url" -o "$dir/$NAME"
 chmod +x "$dir/$NAME"
 
 echo "installed to $dir/$NAME"
+
+# make sure the shell can find it
 case ":$PATH:" in
-  *":$dir:"*) ;;
-  *) echo "add this to your shell profile: export PATH=\"$dir:\$PATH\"" ;;
+  *":$dir:"*)
+    echo
+    echo "run: $NAME"
+    ;;
+  *)
+    case "$(basename "${SHELL:-sh}")" in
+      zsh) rc="$HOME/.zshrc" ;;
+      bash) if [ "$os" = darwin ]; then rc="$HOME/.bash_profile"; else rc="$HOME/.bashrc"; fi ;;
+      *) rc="$HOME/.profile" ;;
+    esac
+    line="export PATH=\"$dir:\$PATH\""
+    if ! grep -qsF "$line" "$rc"; then
+      printf '\n# added by %s installer\n%s\n' "$NAME" "$line" >> "$rc"
+      echo "added $dir to your PATH in $rc"
+    fi
+    echo
+    echo "open a new terminal window, then run: $NAME"
+    ;;
 esac
-echo "run: $NAME"
